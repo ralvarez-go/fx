@@ -1,0 +1,38 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - gosec
+    - modernize
+    - nilnil
+    - noctx
+    - nolintlint
+    - prealloc
+    - sloglint
+    - testifylint
+    - tparallel
+    - unconvert
+    - unparam
+    - wrapcheck
+  settings:
+    wrapcheck:
+      ignore-package-globs:
+        - go.ralva.dev/lib/errkind
+        - go.ralva.dev/lib/db/postgres
+        - go.ralva.dev/fx
+      ignore-interface-regexps:
+        - ^(Store|RateProvider)$
+  exclusions:
+    generated: lax
+    rules:
+      - path: '_test\.go'
+        linters:
+          - contextcheck
+          - gosec
+          - noctx
+          - unparam
+          - wrapcheck

@@ -1,0 +1,35 @@
+version: "3"
+
+tasks:
+  default:
+    desc: List available tasks
+    silent: true
+    cmd: task --list
+
+  build:
+    desc: Build all packages
+    cmd: go build ./...
+
+  test:
+    desc: Run unit tests with race detector
+    cmd: go test -race -count=1 ./...
+
+  test:integration:
+    desc: Run Postgres integration tests (requires Docker)
+    cmd: go test -tags=integration -count=1 -v ./postgres/...
+
+  lint:
+    desc: Run golangci-lint
+    cmd: golangci-lint run --config .golangci.yml ./...
+
+  tidy:
+    desc: Tidy and verify go.mod / go.sum
+    cmds:
+      - go mod tidy
+      - go mod verify
+
+  check:
+    desc: Run lint and unit tests
+    cmds:
+      - task: lint
+      - task: test

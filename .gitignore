@@ -1,0 +1,8 @@
+bin/
+tmp/
+coverage.out
+*.test
+.task/
+.idea/
+.vscode/
+.DS_Store
