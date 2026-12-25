@@ -235,13 +235,14 @@ type QuoteParams struct {
 
 // SyncResult summarizes one RateProvider sync run.
 type SyncResult struct {
-	Provider        string
-	Fetched         int
-	Updated         int
-	SkippedManual   int
-	SkippedInactive int
-	SkippedUnknown  int
-	SkippedInvalid  int
+	Provider            string
+	Fetched             int
+	Updated             int
+	SkippedManual       int
+	SkippedInactive     int
+	SkippedUnknown      int
+	SkippedInvalid      int
+	UpdatedObservations []RateObservation
 }
 
 // DefaultSources returns the canonical seeded rate sources matching repuestos-edge-insiders.
@@ -350,4 +351,10 @@ func cmpInt(a, b int) int {
 
 func invalid(err error) error {
 	return errkind.New(errkind.KindInvalid, err)
+}
+
+// PairToken returns the normalized lowercase NATS subject token for the pair
+// (for example "usd-ves").
+func (o RateObservation) PairToken() string {
+	return strings.ToLower(strings.TrimSpace(o.BaseCurrency) + "-" + strings.TrimSpace(o.QuoteCurrency))
 }

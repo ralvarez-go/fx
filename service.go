@@ -29,11 +29,22 @@ func WithLocation(loc *time.Location) Option {
 	}
 }
 
+// WithOnRateUpdated registers a hook invoked whenever an observation is stored
+// by UpsertManualRate or updated by SyncFromProvider. Returning an error aborts
+// the operation and surfaces it to the caller (useful for transactional outbox
+// appends or threshold evaluation).
+func WithOnRateUpdated(fn func(context.Context, RateObservation) error) Option {
+	return func(s *Service) {
+		s.onRateUpdated = fn
+	}
+}
+
 // Service implements exchange-rate source management, observations, sync, and conversion quotes.
 type Service struct {
-	store Store
-	now   func() time.Time
-	loc   *time.Location
+	store         Store
+	now           func() time.Time
+	loc           *time.Location
+	onRateUpdated func(context.Context, RateObservation) error
 }
 
 // NewService constructs a Service over store.
@@ -245,6 +256,11 @@ func (s *Service) UpsertManualRate(ctx context.Context, params UpsertRateParams)
 		return RateObservation{}, err
 	}
 	obs.Stale = IsStale(obs.ObservedAt, now, src.FreshnessSLA)
+	if s.onRateUpdated != nil {
+		if err := s.onRateUpdated(ctx, obs); err != nil {
+			return RateObservation{}, fmt.Errorf("fx: on rate updated: %w", err)
+		}
+	}
 	return obs, nil
 }
 
@@ -301,7 +317,7 @@ func (s *Service) SyncFromProvider(ctx context.Context, provider RateProvider) (
 			rawProvider = provider.Name()
 		}
 
-		_, updated, err := s.store.UpsertRate(ctx, UpsertRateRecord{
+		obs, updated, err := s.store.UpsertRate(ctx, UpsertRateRecord{
 			Source:        src,
 			EffectiveDate: effectiveDate,
 			Rate:          rounded,
@@ -313,7 +329,14 @@ func (s *Service) SyncFromProvider(ctx context.Context, provider RateProvider) (
 			return res, err
 		}
 		if updated {
+			obs.Stale = IsStale(obs.ObservedAt, now, src.FreshnessSLA)
 			res.Updated++
+			res.UpdatedObservations = append(res.UpdatedObservations, obs)
+			if s.onRateUpdated != nil {
+				if err := s.onRateUpdated(ctx, obs); err != nil {
+					return res, fmt.Errorf("fx: on rate updated: %w", err)
+				}
+			}
 		} else {
 			res.SkippedManual++
 		}
