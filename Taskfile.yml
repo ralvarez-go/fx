@@ -16,7 +16,7 @@ tasks:
 
   test:integration:
     desc: Run Postgres integration tests (requires Docker)
-    cmd: go test -tags=integration -count=1 -v ./postgres/...
+    cmd: go test -race -tags=integration -count=1 -v ./postgres/...
 
   lint:
     desc: Run golangci-lint
